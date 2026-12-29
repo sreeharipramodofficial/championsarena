@@ -1,0 +1,29 @@
+{
+  "name": "champions-arena",
+  "version": "1.0.0",
+  "description": "Champions Arena — Online Pokémon Battle Simulator & League Hosting Platform",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "server": "node server/index.js",
+    "start": "node server/index.js"
+  },
+  "keywords": ["pokemon", "showdown", "battle-simulator", "league", "esports"],
+  "license": "MIT",
+  "dependencies": {
+    "@pkmn/sim": "^0.11.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "ws": "^8.20.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.2",
+    "@vitejs/plugin-react": "^6.0.1",
+    "lucide-react": "^1.47.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "tailwindcss": "^4.2.2",
+    "vite": "^8.0.8"
+  }
+}
