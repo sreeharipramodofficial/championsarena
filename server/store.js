@@ -75,6 +75,8 @@ const DEFAULT_STORE = {
   ],
   // Registered users: { [lowercaseName]: { name, passwordHash, salt, avatar, rank, createdAt } }
   users: {},
+  chatDate: new Date().toDateString(),
+  roomMessages: {},
 };
 
 function ensureStore() {
@@ -93,6 +95,12 @@ function readStore() {
     if (!parsed.users) parsed.users = {};
     if (!parsed.ranks) parsed.ranks = { metros: '#' };
     if (!parsed.ranks.metros || parsed.ranks.metros === '~') parsed.ranks.metros = '#';
+    const today = new Date().toDateString();
+    if (parsed.chatDate !== today) {
+      parsed.chatDate = today;
+      parsed.roomMessages = {};
+    }
+    if (!parsed.roomMessages) parsed.roomMessages = {};
     return parsed;
   } catch {
     return JSON.parse(JSON.stringify(DEFAULT_STORE));

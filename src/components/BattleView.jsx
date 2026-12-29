@@ -321,19 +321,19 @@ function TrainerSidebar({ name, avatar, revealedMap, totalCount, align = 'left' 
 
   return (
     <div
-      className={`w-28 sm:w-32 bg-white/60 dark:bg-slate-950/65 backdrop-blur-sm flex flex-col items-center p-2 gap-1.5 z-10 ${
+      className={`w-20 sm:w-28 md:w-32 bg-white/60 dark:bg-slate-950/65 backdrop-blur-sm flex flex-col items-center p-1.5 sm:p-2 gap-1.5 z-10 ${
         align === 'left'
           ? 'justify-end border-r border-white/40 dark:border-slate-700/60'
           : 'justify-start border-l border-white/40 dark:border-slate-700/60'
       }`}
     >
-      <div className="text-[11px] font-bold text-[#182942] dark:text-slate-100 truncate max-w-full text-center drop-shadow-xs">
+      <div className="text-[10px] sm:text-[11px] font-bold text-[#182942] dark:text-slate-100 truncate max-w-full text-center drop-shadow-xs">
         {name}
       </div>
       <img
         src={getTrainerAvatarUrl(avatar, name)}
         alt={name}
-        className="w-16 h-16 object-contain drop-shadow"
+        className="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow"
       />
       <div className="grid grid-cols-3 gap-1 bg-white/50 dark:bg-slate-900/60 p-1.5 rounded-md border border-white/50 dark:border-slate-700/60">
         {slots.map((mon, idx) =>

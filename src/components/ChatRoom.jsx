@@ -26,6 +26,7 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
   const [showBanner, setShowBanner] = useState(true);
   const [bannerPanel, setBannerPanel] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [mobileUsersOpen, setMobileUsersOpen] = useState(false);
   const inputRef = useRef(null);
   const endRef = useRef(null);
 
@@ -48,9 +49,9 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
   });
 
   return (
-    <div className="max-w-[1360px] mx-auto p-3 h-[calc(100vh-52px)] flex gap-3">
-      {/* Left Slim Glassy Userlist */}
-      <aside className="w-52 shrink-0 showdown-panel flex flex-col overflow-hidden">
+    <div className="max-w-[1360px] mx-auto p-1.5 sm:p-3 h-[calc(100vh-48px)] flex gap-2 sm:gap-3 relative">
+      {/* Desktop Left Userlist (hidden on mobile so chat gets 100% width like real Showdown) */}
+      <aside className="hidden md:flex w-52 shrink-0 showdown-panel flex-col overflow-hidden">
         <div className="py-2 px-3 text-center text-xs font-bold text-[#182c47] dark:text-slate-100 border-b border-white/40 dark:border-white/15 bg-white/30 dark:bg-white/5">
           {users.length} online user{users.length === 1 ? '' : 's'}
         </div>
@@ -76,6 +77,46 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
           ))}
         </div>
       </aside>
+
+      {/* Mobile Online Users Drawer (opened from top-left "X users" pill like Image 2) */}
+      {mobileUsersOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-40 bg-black/35 flex"
+          onClick={() => setMobileUsersOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-60 h-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-white/50 shadow-2xl flex flex-col"
+          >
+            <div className="p-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between font-bold text-xs">
+              <span>{users.length} online user{users.length === 1 ? '' : 's'}</span>
+              <button onClick={() => setMobileUsersOpen(false)} className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
+              {sortedUsers.map((u) => (
+                <div
+                  key={u.id}
+                  onClick={() => {
+                    setMobileUsersOpen(false);
+                    setSelectedUser(u);
+                  }}
+                  className="px-2 py-1.5 rounded text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 truncate cursor-pointer"
+                  style={{ color: getUserColor(u.name, u.rank) }}
+                >
+                  {u.rank && (
+                    <span className="font-extrabold mr-1" style={{ color: RANK_LABELS[u.rank]?.symbolColor || '#dc2626' }}>
+                      {u.rank}
+                    </span>
+                  )}
+                  {u.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Showdown-Style User Profile Popup (matches Image 2) */}
       {selectedUser && (
@@ -158,14 +199,23 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
 
       {/* Main Glassy Chat Pane */}
       <div className="flex-1 showdown-panel flex flex-col min-w-0 overflow-hidden">
-        {/* Compact Toggle Bar for Masters League Banner */}
-        <div className="px-3 py-1.5 bg-white/35 dark:bg-white/5 border-b border-white/40 dark:border-white/15 flex items-center justify-between text-[11px]">
-          <span className="font-bold text-[#182c47] dark:text-slate-100">
-            #{room.name} — <span className="font-normal text-slate-600 dark:text-slate-300">{room.description}</span>
-          </span>
+        {/* Compact Toggle Bar (Mobile: "X users" button + Hide Intro, matching Image 2) */}
+        <div className="px-2.5 sm:px-3 py-1.5 bg-white/35 dark:bg-white/5 border-b border-white/40 dark:border-white/15 flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={() => setMobileUsersOpen(true)}
+              className="md:hidden px-2.5 py-0.5 rounded bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-[11px] font-bold text-[#182c47] dark:text-slate-100 shrink-0 cursor-pointer"
+            >
+              {users.length} users
+            </button>
+            <span className="font-bold text-[#182c47] dark:text-slate-100 truncate">
+              #{room.name}
+              <span className="hidden sm:inline font-normal text-slate-600 dark:text-slate-300"> — {room.description}</span>
+            </span>
+          </div>
           <button
             onClick={() => setShowBanner((v) => !v)}
-            className="px-2.5 py-0.5 rounded-full border border-white/60 dark:border-white/20 bg-white/50 dark:bg-white/10 text-[10px] font-bold cursor-pointer flex items-center gap-1 hover:bg-white/80 dark:hover:bg-white/20"
+            className="px-2.5 py-0.5 rounded-full border border-white/60 dark:border-white/20 bg-white/50 dark:bg-white/10 text-[10px] font-bold cursor-pointer flex items-center gap-1 hover:bg-white/80 dark:hover:bg-white/20 shrink-0"
           >
             {showBanner ? <><ChevronUp className="w-3 h-3" /> Hide Intro</> : <><ChevronDown className="w-3 h-3" /> Masters League</>}
           </button>

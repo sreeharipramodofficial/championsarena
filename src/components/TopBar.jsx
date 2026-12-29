@@ -42,10 +42,10 @@ export default function TopBar({
         {/* Brand */}
         <button
           onClick={() => onSelectTab('home')}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1d3f72] to-[#2c5aa0] text-white font-bold text-xs shadow-md border border-white/35 hover:brightness-110 cursor-pointer shrink-0"
+          className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1d3f72] to-[#2c5aa0] text-white font-bold text-xs shadow-md border border-white/35 hover:brightness-110 cursor-pointer shrink-0"
         >
           <Shield className="w-3.5 h-3.5 text-amber-300" />
-          <span>Champions Arena</span>
+          <span className="hidden sm:inline">Champions Arena</span>
         </button>
 
         {/* Elastic RubberSegment Navigation */}
@@ -114,7 +114,7 @@ export default function TopBar({
               {self.rank}
             </span>
           )}
-          <span>{self.name || 'Register / Login'}</span>
+          <span className="hidden sm:inline">{self.name || 'Register / Login'}</span>
           <UserCheck className="w-3 h-3 text-blue-600 dark:text-blue-400 ml-0.5" />
         </button>
 

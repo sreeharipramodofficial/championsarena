@@ -371,11 +371,18 @@ function broadcastUsersAndCounts() {
   });
 }
 
+function getRoomMessagesForToday(roomId) {
+  const store = readStore();
+  return store.roomMessages[roomId] || roomMessages.get(roomId) || [];
+}
+
 function pushRoomMessage(roomId, msg) {
-  if (!roomMessages.has(roomId)) roomMessages.set(roomId, []);
-  const list = roomMessages.get(roomId);
-  list.push(msg);
-  if (list.length > 150) list.shift();
+  const store = readStore();
+  if (!store.roomMessages[roomId]) store.roomMessages[roomId] = [];
+  store.roomMessages[roomId].push(msg);
+  if (store.roomMessages[roomId].length > 300) store.roomMessages[roomId].shift();
+  writeStore(store);
+  roomMessages.set(roomId, store.roomMessages[roomId]);
   broadcastRoom(roomId, { type: 'chat_message', roomId, message: msg });
 }
 
@@ -548,7 +555,7 @@ app.get('/api/chat/poll', (req, res) => {
     });
   }
   res.json({
-    messages: roomMessages.get(roomId) || [],
+    messages: getRoomMessagesForToday(roomId),
     users: getMergedOnlineUsers(),
     self: name ? { id: userId, name, rank: getRankForName(name), avatar: name.toLowerCase() === 'metros' ? 'metros-custom' : avatar } : null,
   });
@@ -573,7 +580,7 @@ app.post('/api/chat/send', (req, res) => {
   }
   handleChatCommandOrMessage({ roomId, senderName: cleanName, senderRank, text: cleanText });
   res.json({
-    messages: roomMessages.get(roomId) || [],
+    messages: getRoomMessagesForToday(roomId),
     users: getMergedOnlineUsers(),
     self: { id: userId, name: cleanName, rank: senderRank, avatar: cleanName.toLowerCase() === 'metros' ? 'metros-custom' : (avatar || 'red') },
   });
@@ -599,7 +606,7 @@ wss.on('connection', (ws) => {
     users: getOnlineUsers(),
     activeBattles: battleManager.getActiveBattlesSummary(),
     roomHistory: {
-      'masters-league': roomMessages.get('masters-league') || [],
+      'masters-league': getRoomMessagesForToday('masters-league'),
     },
   });
   broadcastUsersAndCounts();
@@ -639,7 +646,7 @@ wss.on('connection', (ws) => {
       sendToClient(id, {
         type: 'room_joined',
         roomId,
-        history: roomMessages.get(roomId) || [],
+        history: getRoomMessagesForToday(roomId),
       });
       return;
     }
