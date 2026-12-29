@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const cors = require('cors');
 const { WebSocketServer } = require('ws');
 
+const { BattleStreams, Teams, RandomPlayerAI } = require('@pkmn/sim');
 const {
   getAllSpecies,
   getAllMoves,
@@ -66,6 +67,124 @@ app.post('/api/teams/export', (req, res) => {
 app.post('/api/teams/validate', (req, res) => {
   const { formatId, sets } = req.body || {};
   res.json(validateTeam(formatId || 'gen9ou', sets || []));
+});
+
+// --- Stateless HTTP Bot Battle (works on Vercel serverless & local) ---
+async function replayStatelessBotBattle({ engineFormat, seed, p1Name, p1Packed, p2Packed, choices = [] }) {
+  const stream = new BattleStreams.BattleStream();
+  const streams = BattleStreams.getPlayerStreams(stream);
+  const lines = [];
+  let lastReq = null;
+  let ended = false;
+
+  const omniDone = (async () => {
+    for await (const chunk of streams.omniscient) {
+      for (const l of chunk.split('\n').filter(Boolean)) {
+        lines.push(l);
+        if (l.startsWith('|win|') || l.startsWith('|tie|')) ended = true;
+      }
+    }
+  })();
+
+  const p1Done = (async () => {
+    for await (const chunk of streams.p1) {
+      for (const l of chunk.split('\n')) {
+        if (l.startsWith('|request|')) {
+          const raw = l.slice('|request|'.length);
+          if (raw) lastReq = JSON.parse(raw);
+        }
+      }
+    }
+  })();
+
+  const ai = new RandomPlayerAI(streams.p2, { seed });
+  ai.start().catch(() => {});
+
+  streams.omniscient.write(
+    `>start ${JSON.stringify({ formatid: engineFormat, seed })}\n` +
+    `>player p1 ${JSON.stringify({ name: p1Name, team: p1Packed })}\n` +
+    `>player p2 ${JSON.stringify({ name: 'Champions Bot', team: p2Packed })}\n`
+  );
+
+  for (const c of choices) {
+    await new Promise((r) => setTimeout(r, 15));
+    streams.p1.write(c);
+  }
+  await new Promise((r) => setTimeout(r, 40));
+  stream.destroy();
+  await Promise.allSettled([omniDone, p1Done]);
+  return { lines, request: lastReq, ended };
+}
+
+app.post('/api/battle/bot/start', async (req, res) => {
+  try {
+    const { formatId = 'gen9randombattle', p1Name = 'Trainer', p1Avatar = 'red', team = null } = req.body || {};
+    const formats = getFormats();
+    const fmt = formats.find((f) => f.id === formatId) || formats[0];
+    const engineFormat = fmt.id === 'gen9randombattle' ? 'gen9anythinggoes' : fmt.id;
+
+    const resolvedP1 = team && team.length > 0 ? team : await generateRandomTeam(6);
+    const resolvedP2 = await generateRandomTeam(6);
+    const p1Packed = Teams.pack(resolvedP1);
+    const p2Packed = Teams.pack(resolvedP2);
+    const seed = [
+      Math.floor(1 + Math.random() * 65000),
+      Math.floor(1 + Math.random() * 65000),
+      Math.floor(1 + Math.random() * 65000),
+      Math.floor(1 + Math.random() * 65000),
+    ];
+
+    const state = await replayStatelessBotBattle({
+      engineFormat,
+      seed,
+      p1Name,
+      p1Packed,
+      p2Packed,
+      choices: [],
+    });
+
+    res.json({
+      battleId: `bot-${Date.now()}`,
+      formatId: fmt.id,
+      formatName: fmt.name,
+      engineFormat,
+      p1: p1Name,
+      p2: 'Champions Bot',
+      p1Avatar: p1Name.toLowerCase() === 'metros' ? 'metros-custom' : p1Avatar,
+      p2Avatar: 'leon',
+      side: 'p1',
+      isBot: true,
+      httpBot: { engineFormat, seed, p1Name, p1Packed, p2Packed, choices: [] },
+      lines: state.lines,
+      request: state.request,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/battle/bot/choose', async (req, res) => {
+  try {
+    const { httpBot, choice, prevLineCount = 0 } = req.body || {};
+    if (!httpBot || !choice) return res.status(400).json({ error: 'Invalid battle state' });
+    const nextChoices = [...(httpBot.choices || []), choice];
+    const state = await replayStatelessBotBattle({
+      engineFormat: httpBot.engineFormat,
+      seed: httpBot.seed,
+      p1Name: httpBot.p1Name,
+      p1Packed: httpBot.p1Packed,
+      p2Packed: httpBot.p2Packed,
+      choices: nextChoices,
+    });
+    res.json({
+      newLines: state.lines.slice(prevLineCount),
+      allLines: state.lines,
+      request: state.request,
+      choices: nextChoices,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.get('/api/teams/random', async (_req, res) => {

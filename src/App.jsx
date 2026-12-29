@@ -353,6 +353,94 @@ export default function App() {
     return t?.sets || null;
   };
 
+  const handleStartBotBattle = async () => {
+    const payload = {
+      type: 'battle_bot',
+      formatId: selectedFormat,
+      team: getSelectedTeamSets(selectedFormat),
+    };
+    if (sendWs(payload)) return;
+    try {
+      const res = await fetch('/api/battle/bot/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          formatId: selectedFormat,
+          p1Name: self.name || 'Trainer',
+          p1Avatar: self.avatar || 'red',
+          team: getSelectedTeamSets(selectedFormat),
+        }),
+      });
+      const b = await res.json();
+      if (!b.battleId) return;
+      if (!muted) musicPlayer.play();
+      setBattles((prev) => ({
+        ...prev,
+        [b.battleId]: { ...b, chat: [] },
+      }));
+      const tabId = `battle:${b.battleId}`;
+      setTabs((prev) =>
+        prev.some((t) => t.id === tabId)
+          ? prev
+          : [...prev, { id: tabId, label: `${b.p1} vs ${b.p2}`, closable: true }]
+      );
+      setActiveTab(tabId);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleBattleChoose = async (battleId, side, choice) => {
+    const b = battles[battleId];
+    if (b?.httpBot) {
+      try {
+        const res = await fetch('/api/battle/bot/choose', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            httpBot: b.httpBot,
+            choice,
+            prevLineCount: b.lines.length,
+          }),
+        });
+        const d = await res.json();
+        setBattles((prev) => {
+          const cur = prev[battleId];
+          if (!cur) return prev;
+          return {
+            ...prev,
+            [battleId]: {
+              ...cur,
+              lines: d.allLines || [...cur.lines, ...(d.newLines || [])],
+              request: d.request,
+              httpBot: { ...cur.httpBot, choices: d.choices || cur.httpBot.choices },
+            },
+          };
+        });
+      } catch (err) {
+        console.error(err);
+      }
+      return;
+    }
+    sendWs({ type: 'battle_choice', battleId, side, choice });
+  };
+
+  const handleBattleForfeit = (battleId, side) => {
+    const b = battles[battleId];
+    if (b?.httpBot) {
+      setBattles((prev) => {
+        const cur = prev[battleId];
+        if (!cur) return prev;
+        return {
+          ...prev,
+          [battleId]: { ...cur, lines: [...cur.lines, `|win|${cur.p2}`] },
+        };
+      });
+      return;
+    }
+    sendWs({ type: 'battle_forfeit', battleId, side });
+  };
+
   const handleAuthSuccess = (user) => {
     const isMetros = user.name?.toLowerCase() === 'metros';
     const nextAvatar = isMetros ? 'metros-custom' : (user.avatar || 'red');
@@ -525,13 +613,7 @@ export default function App() {
               })
             }
             onCancelSearch={() => sendWs({ type: 'cancel_search' })}
-            onBattleBot={() =>
-              sendWs({
-                type: 'battle_bot',
-                formatId: selectedFormat,
-                team: getSelectedTeamSets(selectedFormat),
-              })
-            }
+            onBattleBot={handleStartBotBattle}
             onOpenTab={setActiveTab}
             onOpenRoom={handleOpenRoom}
             onCreateRoom={(name) => sendWs({ type: 'create_room', name })}
@@ -612,11 +694,23 @@ export default function App() {
             <BattleView
               battle={battle}
               moveMap={moveMap}
-              onChoose={(battleId, side, choice) =>
-                sendWs({ type: 'battle_choice', battleId, side, choice })
-              }
-              onForfeit={(battleId, side) => sendWs({ type: 'battle_forfeit', battleId, side })}
-              onSendBattleChat={(battleId, text) => sendWs({ type: 'battle_chat', battleId, text })}
+              onChoose={handleBattleChoose}
+              onForfeit={handleBattleForfeit}
+              onSendBattleChat={(battleId, text) => {
+                if (!sendWs({ type: 'battle_chat', battleId, text })) {
+                  setBattles((prev) => {
+                    const cur = prev[battleId];
+                    if (!cur) return prev;
+                    return {
+                      ...prev,
+                      [battleId]: {
+                        ...cur,
+                        chat: [...(cur.chat || []), { user: self.name, rank: self.rank, text }],
+                      },
+                    };
+                  });
+                }
+              }}
               onToggleTimer={(battleId, side, enabled) =>
                 sendWs({ type: 'battle_timer', battleId, side, enabled })
               }
