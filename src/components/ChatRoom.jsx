@@ -11,7 +11,11 @@ const USER_COLORS = [
 ];
 
 function getUserColor(name, rank) {
-  if (rank === '@') return '#16a34a'; // Moderator name in green
+  if (rank === '#') return '#dc2626'; // Administrator red
+  if (rank === '&') return '#9333ea'; // Champion purple
+  if (rank === '@') return '#16a34a'; // Moderator green
+  if (rank === '%') return '#92400e'; // Driver brown
+  if (rank === '+') return '#ca8a04'; // Voice yellow
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
   return USER_COLORS[Math.abs(hash) % USER_COLORS.length];

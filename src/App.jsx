@@ -99,11 +99,20 @@ export default function App() {
   const [leagues, setLeagues] = useState([]);
   const [gyms, setGyms] = useState([]);
 
-  const [self, setSelf] = useState({
-    id: '',
-    name: localStorage.getItem('ca_name') || '',
-    rank: '',
-    avatar: localStorage.getItem('ca_avatar') || 'red',
+  const [self, setSelf] = useState(() => {
+    let cid = localStorage.getItem('ca_cid');
+    if (!cid) {
+      cid = `http-${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem('ca_cid', cid);
+    }
+    const savedName = localStorage.getItem('ca_name') || `Trainer${Math.floor(1000 + Math.random() * 9000)}`;
+    const isMetros = savedName.toLowerCase() === 'metros';
+    return {
+      id: cid,
+      name: savedName,
+      rank: isMetros ? '#' : '',
+      avatar: isMetros ? 'metros-custom' : localStorage.getItem('ca_avatar') || 'red',
+    };
   });
   const [showAuth, setShowAuth] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('ca_theme') || 'light');
@@ -284,6 +293,56 @@ export default function App() {
   const sendWs = (payload) => {
     if (wsRef.current && wsRef.current.readyState === 1) {
       wsRef.current.send(JSON.stringify(payload));
+      return true;
+    }
+    return false;
+  };
+
+  // HTTP Chat & Presence Polling Fallback (for Vercel / when WS is not connected)
+  useEffect(() => {
+    const poll = () => {
+      if (wsRef.current && wsRef.current.readyState === 1) return;
+      const roomId = activeTab.startsWith('room:') ? activeTab.slice(5) : 'masters-league';
+      const params = new URLSearchParams({
+        roomId,
+        userId: self.id || 'guest',
+        name: self.name || 'Trainer',
+        avatar: self.avatar || 'red',
+      });
+      fetch(`/api/chat/poll?${params}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.users) setUsers(d.users);
+          if (d.messages) setRoomMessages((prev) => ({ ...prev, [roomId]: d.messages }));
+          if (d.self) setSelf((prev) => ({ ...prev, rank: d.self.rank, avatar: d.self.avatar }));
+        })
+        .catch(() => {});
+    };
+    poll();
+    const t = setInterval(poll, 2500);
+    return () => clearInterval(t);
+  }, [activeTab, self.id, self.name, self.avatar]);
+
+  const handleSendChat = async (roomId, text) => {
+    if (sendWs({ type: 'chat_send', roomId, text })) return;
+    try {
+      const res = await fetch('/api/chat/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomId,
+          userId: self.id,
+          name: self.name || 'Trainer',
+          avatar: self.avatar || 'red',
+          text,
+        }),
+      });
+      const d = await res.json();
+      if (d.messages) setRoomMessages((prev) => ({ ...prev, [roomId]: d.messages }));
+      if (d.users) setUsers(d.users);
+      if (d.self) setSelf((prev) => ({ ...prev, rank: d.self.rank, avatar: d.self.avatar }));
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -295,9 +354,13 @@ export default function App() {
   };
 
   const handleAuthSuccess = (user) => {
+    const isMetros = user.name?.toLowerCase() === 'metros';
+    const nextAvatar = isMetros ? 'metros-custom' : (user.avatar || 'red');
+    const nextRank = isMetros ? '#' : (user.rank || '');
     localStorage.setItem('ca_name', user.name);
-    localStorage.setItem('ca_avatar', user.avatar || 'red');
-    sendWs({ type: 'set_name', name: user.name, avatar: user.avatar || 'red' });
+    localStorage.setItem('ca_avatar', nextAvatar);
+    setSelf((prev) => ({ ...prev, name: user.name, rank: nextRank, avatar: nextAvatar }));
+    sendWs({ type: 'set_name', name: user.name, avatar: nextAvatar });
   };
 
   const handleSelectAvatar = (avatar) => {
@@ -523,7 +586,7 @@ export default function App() {
               users={users}
               gyms={gyms}
               self={self}
-              onSendChat={(rId, text) => sendWs({ type: 'chat_send', roomId: rId, text })}
+              onSendChat={handleSendChat}
               onChallengeUser={(u) =>
                 sendWs({
                   type: 'challenge_user',

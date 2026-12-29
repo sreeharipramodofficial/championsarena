@@ -14,7 +14,7 @@ import RubberSegment from './RubberSegment';
 export const RANK_LABELS = {
   '#': { title: 'Administrator', color: 'text-red-600 bg-red-50 border-red-200', symbolColor: '#dc2626' },
   '~': { title: 'Administrator', color: 'text-red-600 bg-red-50 border-red-200', symbolColor: '#dc2626' },
-  '&': { title: 'Leader', color: 'text-blue-900 bg-blue-50 border-blue-200', symbolColor: '#1e3a8a' },
+  '&': { title: 'Champion', color: 'text-purple-700 bg-purple-50 border-purple-200', symbolColor: '#9333ea' },
   '@': { title: 'Moderator', color: 'text-green-600 bg-green-50 border-green-200', symbolColor: '#16a34a' },
   '%': { title: 'Driver', color: 'text-amber-800 bg-amber-50 border-amber-200', symbolColor: '#92400e' },
   '+': { title: 'Voice', color: 'text-yellow-500 bg-yellow-50 border-yellow-200', symbolColor: '#eab308' },

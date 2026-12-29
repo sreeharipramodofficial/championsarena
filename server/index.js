@@ -404,6 +404,7 @@ const RANK_LEVEL = { '#': 5, '~': 5, '&': 4, '@': 3, '%': 2, '+': 1, '': 0 };
 const ROLE_TO_SYMBOL = {
   admin: '#',
   administrator: '#',
+  champion: '&',
   leader: '&',
   mod: '@',
   moderator: '@',
@@ -414,6 +415,169 @@ const ROLE_TO_SYMBOL = {
   regular: '',
   deauth: '',
 };
+
+const httpPresence = new Map(); // id -> { id, name, rank, avatar, rooms, lastSeen }
+
+function getMergedOnlineUsers() {
+  const now = Date.now();
+  const byName = new Map();
+  for (const c of clients.values()) {
+    byName.set(c.name.toLowerCase(), {
+      id: c.id,
+      name: c.name,
+      rank: c.rank,
+      avatar: c.avatar || 'red',
+      rooms: Array.from(c.rooms),
+    });
+  }
+  for (const [key, hp] of httpPresence.entries()) {
+    if (now - hp.lastSeen > 30000) {
+      httpPresence.delete(key);
+      continue;
+    }
+    if (!byName.has(hp.name.toLowerCase())) {
+      byName.set(hp.name.toLowerCase(), {
+        id: hp.id,
+        name: hp.name,
+        rank: hp.rank,
+        avatar: hp.avatar || 'red',
+        rooms: hp.rooms || ['masters-league'],
+      });
+    }
+  }
+  return Array.from(byName.values());
+}
+
+function handleChatCommandOrMessage({ roomId, senderName, senderRank, text }) {
+  if (text.startsWith('/')) {
+    const [cmd, ...args] = text.slice(1).split(' ');
+    const lowerCmd = cmd.toLowerCase();
+
+    if ((lowerCmd === 'set' || lowerCmd === 'rank') && args.length >= 2) {
+      let targetName;
+      let newRank;
+      if (lowerCmd === 'set') {
+        const roleKey = args[0].toLowerCase();
+        targetName = args[1];
+        newRank = ROLE_TO_SYMBOL[roleKey] !== undefined ? ROLE_TO_SYMBOL[roleKey] : '+';
+      } else {
+        targetName = args[0];
+        newRank = ['#', '~', '&', '@', '%', '+', 'none'].includes(args[1]) ? (args[1] === 'none' ? '' : args[1]) : '+';
+      }
+      const canPromote =
+        senderName.toLowerCase() === 'metros' ||
+        RANK_LEVEL[senderRank] >= 4 ||
+        targetName.toLowerCase() === senderName.toLowerCase();
+
+      if (canPromote) {
+        const store = readStore();
+        if (newRank) store.ranks[targetName.toLowerCase()] = newRank;
+        else delete store.ranks[targetName.toLowerCase()];
+        writeStore(store);
+
+        for (const c of clients.values()) {
+          if (c.name.toLowerCase() === targetName.toLowerCase()) {
+            c.rank = newRank;
+            sendToClient(c.id, { type: 'self_update', self: { id: c.id, name: c.name, rank: c.rank, avatar: c.avatar } });
+          }
+        }
+        for (const hp of httpPresence.values()) {
+          if (hp.name.toLowerCase() === targetName.toLowerCase()) {
+            hp.rank = newRank;
+          }
+        }
+        broadcastUsersAndCounts();
+        pushRoomMessage(roomId, {
+          id: `sys-${Date.now()}`,
+          user: 'System',
+          rank: '#',
+          text: `${targetName} was assigned role ${newRank || 'Regular User'} by ${senderName}.`,
+          ts: Date.now(),
+          isSystem: true,
+        });
+      } else {
+        pushRoomMessage(roomId, {
+          id: `sys-${Date.now()}`,
+          user: 'System',
+          rank: '#',
+          text: `${senderName}: Insufficient rank to assign roles.`,
+          ts: Date.now(),
+          isSystem: true,
+        });
+      }
+      return;
+    }
+
+    if (lowerCmd === 'announce' && args.length > 0 && (senderName.toLowerCase() === 'metros' || RANK_LEVEL[senderRank] >= 3)) {
+      pushRoomMessage(roomId, {
+        id: `ann-${Date.now()}`,
+        user: `${senderRank}${senderName}`,
+        rank: senderRank,
+        text: `📢 ANNOUNCEMENT: ${args.join(' ')}`,
+        ts: Date.now(),
+        isAnnouncement: true,
+      });
+      return;
+    }
+  }
+
+  pushRoomMessage(roomId, {
+    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    user: senderName,
+    rank: senderRank,
+    text,
+    ts: Date.now(),
+  });
+}
+
+// --- HTTP Chat & Presence Fallback (for Vercel / serverless) ---
+app.get('/api/chat/poll', (req, res) => {
+  const roomId = String(req.query.roomId || 'masters-league');
+  const userId = String(req.query.userId || '').trim();
+  const name = String(req.query.name || '').trim().slice(0, 20);
+  const avatar = String(req.query.avatar || 'red');
+  if (userId && name) {
+    const rank = getRankForName(name);
+    httpPresence.set(userId, {
+      id: userId,
+      name,
+      rank,
+      avatar: name.toLowerCase() === 'metros' ? 'metros-custom' : avatar,
+      rooms: [roomId],
+      lastSeen: Date.now(),
+    });
+  }
+  res.json({
+    messages: roomMessages.get(roomId) || [],
+    users: getMergedOnlineUsers(),
+    self: name ? { id: userId, name, rank: getRankForName(name), avatar: name.toLowerCase() === 'metros' ? 'metros-custom' : avatar } : null,
+  });
+});
+
+app.post('/api/chat/send', (req, res) => {
+  const { roomId = 'masters-league', userId, name, avatar, text } = req.body || {};
+  const cleanText = String(text || '').trim();
+  const cleanName = String(name || 'Trainer').trim().slice(0, 20);
+  if (!cleanText) return res.status(400).json({ error: 'Message required' });
+
+  const senderRank = getRankForName(cleanName);
+  if (userId) {
+    httpPresence.set(userId, {
+      id: userId,
+      name: cleanName,
+      rank: senderRank,
+      avatar: cleanName.toLowerCase() === 'metros' ? 'metros-custom' : (avatar || 'red'),
+      rooms: [roomId],
+      lastSeen: Date.now(),
+    });
+  }
+  handleChatCommandOrMessage({ roomId, senderName: cleanName, senderRank, text: cleanText });
+  res.json({
+    messages: roomMessages.get(roomId) || [],
+    users: getMergedOnlineUsers(),
+    self: { id: userId, name: cleanName, rank: senderRank, avatar: cleanName.toLowerCase() === 'metros' ? 'metros-custom' : (avatar || 'red') },
+  });
+});
 
 wss.on('connection', (ws) => {
   const id = `u${clientSeq++}`;
@@ -535,92 +699,11 @@ wss.on('connection', (ws) => {
         return;
       }
 
-      // Slash commands for positions / ranks / moderation
-      if (text.startsWith('/')) {
-        const [cmd, ...args] = text.slice(1).split(' ');
-        const lowerCmd = cmd.toLowerCase();
-
-        if ((lowerCmd === 'set' || lowerCmd === 'rank') && args.length >= 2) {
-          let targetName;
-          let newRank;
-          if (lowerCmd === 'set') {
-            const roleKey = args[0].toLowerCase();
-            targetName = args[1];
-            newRank = ROLE_TO_SYMBOL[roleKey] !== undefined ? ROLE_TO_SYMBOL[roleKey] : '+';
-          } else {
-            targetName = args[0];
-            newRank = ['#', '~', '&', '@', '%', '+', 'none'].includes(args[1]) ? (args[1] === 'none' ? '' : args[1]) : '+';
-          }
-          const canPromote =
-            client.name.toLowerCase() === 'metros' ||
-            RANK_LEVEL[client.rank] >= 4 ||
-            targetName.toLowerCase() === client.name.toLowerCase();
-
-          if (canPromote) {
-            const store = readStore();
-            if (newRank) store.ranks[targetName.toLowerCase()] = newRank;
-            else delete store.ranks[targetName.toLowerCase()];
-            writeStore(store);
-            for (const c of clients.values()) {
-              if (c.name.toLowerCase() === targetName.toLowerCase()) {
-                c.rank = newRank;
-                sendToClient(c.id, { type: 'self_update', self: { id: c.id, name: c.name, rank: c.rank, avatar: c.avatar } });
-              }
-            }
-            broadcastUsersAndCounts();
-            pushRoomMessage(roomId, {
-              id: `sys-${Date.now()}`,
-              user: 'System',
-              rank: '#',
-              text: `${targetName} was assigned role ${newRank || 'Regular User'} by ${client.name}.`,
-              ts: Date.now(),
-              isSystem: true,
-            });
-          } else {
-            sendToClient(id, {
-              type: 'chat_message',
-              roomId,
-              message: { id: `sys-${Date.now()}`, user: 'System', rank: '#', text: 'Insufficient rank to assign roles.', ts: Date.now(), isSystem: true },
-            });
-          }
-          return;
-        }
-
-        if (lowerCmd === 'mute' && args[0] && RANK_LEVEL[client.rank] >= 2) {
-          const target = Array.from(clients.values()).find((c) => c.name.toLowerCase() === args[0].toLowerCase());
-          if (target) {
-            target.mutedUntil = Date.now() + 5 * 60 * 1000;
-            pushRoomMessage(roomId, {
-              id: `sys-${Date.now()}`,
-              user: 'System',
-              rank: '~',
-              text: `${target.name} was muted for 5 minutes by ${client.rank}${client.name}.`,
-              ts: Date.now(),
-              isSystem: true,
-            });
-          }
-          return;
-        }
-
-        if (lowerCmd === 'announce' && args.length > 0 && RANK_LEVEL[client.rank] >= 3) {
-          pushRoomMessage(roomId, {
-            id: `ann-${Date.now()}`,
-            user: `${client.rank}${client.name}`,
-            rank: client.rank,
-            text: `📢 ANNOUNCEMENT: ${args.join(' ')}`,
-            ts: Date.now(),
-            isAnnouncement: true,
-          });
-          return;
-        }
-      }
-
-      pushRoomMessage(roomId, {
-        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        user: client.name,
-        rank: client.rank,
+      handleChatCommandOrMessage({
+        roomId,
+        senderName: client.name,
+        senderRank: client.rank,
         text,
-        ts: Date.now(),
       });
       return;
     }
