@@ -39,7 +39,7 @@ export function getTrainerAvatarUrl(avatar = 'red', trainerName = '') {
     avatar === 'metros-custom' ||
     String(trainerName || '').toLowerCase() === 'metros'
   ) {
-    return '/assets/metros-avatar.jpg';
+    return '/assets/metros-avatar.png';
   }
   const id = String(avatar || 'red').toLowerCase().replace(/[^a-z0-9-]/g, '');
   return `https://play.pokemonshowdown.com/sprites/trainers/${id}.png`;

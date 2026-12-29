@@ -51,7 +51,7 @@ export default function TopBar({
         {/* Elastic RubberSegment Navigation */}
         <RubberSegment
           items={coreTabs.map((t) => ({ label: t.label, value: t.id }))}
-          value={coreTabs.some((t) => t.id === activeTab) ? activeTab : undefined}
+          value={coreTabs.some((t) => t.id === activeTab) ? activeTab : null}
           onChange={(val) => onSelectTab(val)}
           trackColor={theme === 'dark' ? 'rgba(15, 23, 42, 0.7)' : 'rgba(28, 36, 56, 0.72)'}
           thumbColor="#fafafa"
@@ -60,6 +60,7 @@ export default function TopBar({
           size="sm"
           radius={12}
           inset={3}
+          equalSlots={false}
           stretch={100}
           squash={3}
           speed={1}
