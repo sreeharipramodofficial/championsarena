@@ -815,6 +815,10 @@ wss.on('connection', (ws) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Champions Arena server running at http://localhost:${PORT}`);
-});
+if (process.env.VERCEL) {
+  module.exports = app;
+} else {
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Champions Arena server running at http://localhost:${PORT}`);
+  });
+}
