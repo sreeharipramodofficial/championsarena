@@ -420,7 +420,11 @@ export default function App() {
   };
 
   const handleStartLeague = async (leagueId) => {
-    const res = await fetch(`/api/leagues/${leagueId}/start`, { method: 'POST' });
+    const res = await fetch(`/api/leagues/${leagueId}/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actor: self.name }),
+    });
     const data = await res.json();
     if (data.leagues) setLeagues(data.leagues);
   };
@@ -429,7 +433,7 @@ export default function App() {
     const res = await fetch(`/api/leagues/${leagueId}/report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ matchId, winner }),
+      body: JSON.stringify({ matchId, winner, actor: self.name }),
     });
     const data = await res.json();
     if (data.leagues) setLeagues(data.leagues);

@@ -21,6 +21,7 @@ export default function LeaguesHub({
   const [maxPlayers, setMaxPlayers] = useState(8);
   const [description, setDescription] = useState('');
 
+  const isAdmin = self?.name?.toLowerCase() === 'metros' || self?.rank === '#';
   const selectedLeague = leagues.find((l) => l.id === selectedId) || leagues[0] || null;
 
   const handleCreate = (e) => {
@@ -44,15 +45,17 @@ export default function LeaguesHub({
       {/* Left: Leagues List */}
       <div className="lg:col-span-4 showdown-panel p-3 flex flex-col gap-2.5">
         <div className="flex items-center justify-between border-b border-[#d4dfec] pb-2">
-          <h2 className="text-sm font-bold text-[#182c47] flex items-center gap-1.5">
+          <h2 className="text-sm font-bold text-[#182c47] dark:text-slate-100 flex items-center gap-1.5">
             <Trophy className="w-4 h-4 text-amber-600" /> Hosted Leagues ({leagues.length})
           </h2>
-          <button
-            onClick={() => setShowCreate((v) => !v)}
-            className="px-2.5 py-1 showdown-btn bg-gradient-to-b from-amber-400 to-amber-600 text-white text-xs cursor-pointer flex items-center gap-1"
-          >
-            <Plus className="w-3.5 h-3.5" /> Host League
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setShowCreate((v) => !v)}
+              className="px-2.5 py-1 showdown-btn bg-gradient-to-b from-amber-400 to-amber-600 text-white text-xs cursor-pointer flex items-center gap-1"
+            >
+              <Plus className="w-3.5 h-3.5" /> Host League
+            </button>
+          )}
         </div>
 
         {showCreate && (
@@ -185,7 +188,7 @@ export default function LeaguesHub({
                     </button>
                   )}
 
-                {selectedLeague.status === 'registration' && selectedLeague.players.length >= 2 && (
+                {isAdmin && selectedLeague.status === 'registration' && selectedLeague.players.length >= 2 && (
                   <button
                     onClick={() => onStartLeague(selectedLeague.id)}
                     className="px-3 py-1.5 showdown-btn bg-gradient-to-b from-emerald-500 to-emerald-700 text-white text-xs cursor-pointer flex items-center gap-1"
@@ -274,20 +277,29 @@ export default function LeaguesHub({
                                   <Swords className="w-3 h-3" /> Battle Now
                                 </button>
                               )}
-                              <button
-                                onClick={() => onReportMatch(selectedLeague.id, m.id, m.p1)}
-                                className="px-2 py-1 rounded bg-slate-100 hover:bg-emerald-100 border border-slate-300 text-[10px] font-semibold cursor-pointer"
-                                title="Host: Record winner"
-                              >
-                                {m.p1} Won
-                              </button>
-                              <button
-                                onClick={() => onReportMatch(selectedLeague.id, m.id, m.p2)}
-                                className="px-2 py-1 rounded bg-slate-100 hover:bg-emerald-100 border border-slate-300 text-[10px] font-semibold cursor-pointer"
-                                title="Host: Record winner"
-                              >
-                                {m.p2} Won
-                              </button>
+                              {isAdmin && (
+                                <>
+                                  <button
+                                    onClick={() => onReportMatch(selectedLeague.id, m.id, m.p1)}
+                                    className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 border border-slate-300 dark:border-slate-600 text-[10px] font-semibold cursor-pointer"
+                                    title="Admin: Record winner"
+                                  >
+                                    {m.p1} Won
+                                  </button>
+                                  <button
+                                    onClick={() => onReportMatch(selectedLeague.id, m.id, m.p2)}
+                                    className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 border border-slate-300 dark:border-slate-600 text-[10px] font-semibold cursor-pointer"
+                                    title="Admin: Record winner"
+                                  >
+                                    {m.p2} Won
+                                  </button>
+                                </>
+                              )}
+                              {!isAdmin && !(isMyMatch && oppOnline) && (
+                                <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-semibold">
+                                  Pending
+                                </span>
+                              )}
                             </div>
                           )}
                         </div>

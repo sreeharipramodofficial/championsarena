@@ -183,8 +183,12 @@ app.post('/api/news', (req, res) => {
 
 app.post('/api/leagues', (req, res) => {
   const { name, format, type, host, maxPlayers, description } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'League name is required' });
   const store = readStore();
+  const actorKey = String(host || '').toLowerCase();
+  if (actorKey !== 'metros' && store.ranks[actorKey] !== '#') {
+    return res.status(403).json({ error: 'Only metros can host or create leagues.' });
+  }
+  if (!name) return res.status(400).json({ error: 'League name is required' });
   const league = {
     id: `league-${Date.now()}`,
     name,
@@ -223,7 +227,12 @@ app.post('/api/leagues/:id/join', (req, res) => {
 });
 
 app.post('/api/leagues/:id/start', (req, res) => {
+  const { actor } = req.body || {};
   const store = readStore();
+  const actorKey = String(actor || '').toLowerCase();
+  if (actorKey !== 'metros' && store.ranks[actorKey] !== '#') {
+    return res.status(403).json({ error: 'Only metros can start leagues.' });
+  }
   const league = store.leagues.find((l) => l.id === req.params.id);
   if (!league) return res.status(404).json({ error: 'League not found' });
   if (league.players.length < 2) {
@@ -270,8 +279,12 @@ app.post('/api/leagues/:id/start', (req, res) => {
 });
 
 app.post('/api/leagues/:id/report', (req, res) => {
-  const { matchId, winner } = req.body || {};
+  const { matchId, winner, actor } = req.body || {};
   const store = readStore();
+  const actorKey = String(actor || '').toLowerCase();
+  if (actorKey !== 'metros' && store.ranks[actorKey] !== '#') {
+    return res.status(403).json({ error: 'Only metros can report league match results.' });
+  }
   const league = store.leagues.find((l) => l.id === req.params.id);
   if (!league) return res.status(404).json({ error: 'League not found' });
   const match = league.matches.find((m) => m.id === matchId);
