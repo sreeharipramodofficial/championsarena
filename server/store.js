@@ -64,13 +64,13 @@ const DEFAULT_STORE = {
   },
   // 8 Masters League Gym Leaders
   gyms: [
-    { id: 'gym-ground', type: 'Ground', leader: 'metros', avatar: 'metros-custom', badge: 'Earthquake Badge' },
+    { id: 'gym-ground', type: 'Ground', leader: 'Clay', avatar: 'giovanni', badge: 'Earthquake Badge' },
     { id: 'gym-fairy', type: 'Fairy', leader: 'Valerie', avatar: 'diantha', badge: 'Pixie Badge' },
     { id: 'gym-water', type: 'Water', leader: 'Wallace', avatar: 'wallace', badge: 'Tidal Badge' },
     { id: 'gym-psychic', type: 'Psychic', leader: 'Sabrina', avatar: 'cynthia', badge: 'Mind Badge' },
     { id: 'gym-ghost', type: 'Ghost', leader: 'Morty', avatar: 'n', badge: 'Phantom Badge' },
     { id: 'gym-fighting', type: 'Fighting', leader: 'Bea', avatar: 'may', badge: 'Valor Badge' },
-    { id: 'gym-dragon', type: 'Dragon', leader: 'Lance', avatar: 'lance', badge: 'Draco Badge' },
+    { id: 'gym-dragon', type: 'Dragon', leader: 'metros', avatar: 'metros-custom', badge: 'Draco Badge' },
     { id: 'gym-electric', type: 'Electric', leader: 'Volkner', avatar: 'ethan', badge: 'Volt Badge' },
   ],
   // Registered users: { [lowercaseName]: { name, passwordHash, salt, avatar, rank, createdAt } }
