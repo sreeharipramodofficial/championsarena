@@ -85,8 +85,9 @@ export default function GlassSurface({
 
   const computedStyle = {
     position: 'relative',
-    width: width ? (typeof width === 'number' ? `${width}px` : width) : undefined,
+    width: width ? (typeof width === 'number' ? `${width}px` : width) : 'auto',
     height: height ? (typeof height === 'number' ? `${height}px` : height) : undefined,
+    padding: width ? undefined : '0 16px',
     borderRadius: typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius,
     background: bgTint,
     backdropFilter: `blur(${Math.max(8, frost * 3.5)}px) saturate(${saturation}) brightness(${brightness})`,

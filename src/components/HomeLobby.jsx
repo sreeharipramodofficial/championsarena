@@ -139,52 +139,50 @@ export default function HomeLobby({
             </div>
           )}
 
-          {searching ? (
-            <GlassSurface
-              width="100%"
-              height={46}
-              borderRadius={10}
-              tint="rgba(245, 158, 11, 0.45)"
-              onClick={onCancelSearch}
-              className="text-sm font-bold text-[#2b1d00] dark:text-amber-100 mb-2"
-            >
-              Searching... (Click to Cancel)
-            </GlassSurface>
-          ) : (
-            <GlassSurface
-              width="100%"
-              height={48}
-              borderRadius={10}
-              tint="rgba(196, 160, 96, 0.55)"
-              onClick={onSearchBattle}
-              className="text-sm font-bold text-[#281d0a] dark:text-amber-100 mb-2"
-            >
-              <span className="flex flex-col items-center leading-tight">
-                <span className="flex items-center gap-1.5"><Swords className="w-4 h-4" /> Battle!</span>
-                <span className="text-[10px] font-normal opacity-80">Find a live opponent</span>
-              </span>
-            </GlassSurface>
-          )}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {searching ? (
+              <GlassSurface
+                height={42}
+                borderRadius={12}
+                tint="rgba(245, 158, 11, 0.45)"
+                onClick={onCancelSearch}
+                className="text-xs sm:text-sm font-bold text-[#2b1d00] dark:text-amber-100"
+              >
+                Searching... (Cancel)
+              </GlassSurface>
+            ) : (
+              <GlassSurface
+                height={44}
+                borderRadius={12}
+                tint="rgba(196, 160, 96, 0.55)"
+                onClick={onSearchBattle}
+                className="text-xs sm:text-sm font-bold text-[#281d0a] dark:text-amber-100"
+              >
+                <span className="flex flex-col items-center leading-tight px-2">
+                  <span className="flex items-center gap-1.5"><Swords className="w-4 h-4" /> Battle!</span>
+                  <span className="text-[10px] font-normal opacity-80">Find a live opponent</span>
+                </span>
+              </GlassSurface>
+            )}
 
-          <GlassSurface
-            width="100%"
-            height={38}
-            borderRadius={10}
-            tint="rgba(34, 197, 94, 0.42)"
-            onClick={onBattleBot}
-            className="text-xs font-bold text-[#09290c] dark:text-emerald-100"
-          >
-            <Bot className="w-4 h-4" />
-            <span>Practice vs Champions Bot</span>
-          </GlassSurface>
+            <GlassSurface
+              height={44}
+              borderRadius={12}
+              tint="rgba(34, 197, 94, 0.42)"
+              onClick={onBattleBot}
+              className="text-xs font-bold text-[#09290c] dark:text-emerald-100"
+            >
+              <Bot className="w-4 h-4" />
+              <span>Practice vs Bot</span>
+            </GlassSurface>
+          </div>
         </div>
 
         {/* Navigation Buttons */}
-        <div className="showdown-panel p-2.5 flex flex-col gap-2">
+        <div className="showdown-panel p-2.5 flex flex-wrap items-center justify-center gap-2">
           <GlassSurface
-            width="100%"
             height={36}
-            borderRadius={10}
+            borderRadius={12}
             tint="rgba(124, 58, 237, 0.55)"
             onClick={() => onOpenTab('teambuilder')}
             className="text-xs font-bold text-white"
@@ -192,9 +190,8 @@ export default function HomeLobby({
             <Wrench className="w-3.5 h-3.5" /> Teambuilder
           </GlassSurface>
           <GlassSurface
-            width="100%"
             height={36}
-            borderRadius={10}
+            borderRadius={12}
             tint="rgba(217, 119, 6, 0.55)"
             onClick={() => onOpenTab('leagues')}
             className="text-xs font-bold text-white"
@@ -202,9 +199,8 @@ export default function HomeLobby({
             <Trophy className="w-3.5 h-3.5" /> Masters League
           </GlassSurface>
           <GlassSurface
-            width="100%"
             height={36}
-            borderRadius={10}
+            borderRadius={12}
             tint="rgba(2, 132, 199, 0.55)"
             onClick={() => onOpenRoom('masters-league')}
             className="text-xs font-bold text-white"
