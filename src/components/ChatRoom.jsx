@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Shield, Trophy, Users, Info, ChevronUp, ChevronDown, X } from 'lucide-react';
+import { Shield, Trophy, Users, Info, ChevronUp, ChevronDown, X, Send } from 'lucide-react';
 import GlassSurface, { GlassGroup } from './GlassSurface';
-import { getAniSpriteUrl, getTrainerAvatarUrl, handleSpriteFallback } from '../utils/sprites';
+import { getTrainerAvatarUrl } from '../utils/sprites';
 import { RANK_LABELS } from './TopBar';
 
 const RANK_ORDER = ['#', '~', '&', '@', '%', '+', ''];
@@ -44,11 +44,11 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
   });
 
   return (
-    <div className="h-[calc(100vh-44px)] flex bg-white dark:bg-[#0f172a] border-t border-[#b6c4d4] dark:border-[#2d3b52]">
-      {/* Left Slim Showdown Userlist (matches Image 3) */}
-      <aside className="w-48 shrink-0 bg-[#f2f5f9] dark:bg-[#131b2b] border-r border-[#c5d1e0] dark:border-[#2d3b52] flex flex-col overflow-hidden">
-        <div className="py-1.5 px-2 text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300 border-b border-[#d4dfec] dark:border-[#2d3b52]">
-          {users.length} user{users.length === 1 ? '' : 's'}
+    <div className="max-w-[1360px] mx-auto p-3 h-[calc(100vh-52px)] flex gap-3">
+      {/* Left Slim Glassy Userlist */}
+      <aside className="w-52 shrink-0 showdown-panel flex flex-col overflow-hidden">
+        <div className="py-2 px-3 text-center text-xs font-bold text-[#182c47] dark:text-slate-100 border-b border-white/40 dark:border-white/15 bg-white/30 dark:bg-white/5">
+          {users.length} online user{users.length === 1 ? '' : 's'}
         </div>
 
         <div className="flex-1 overflow-y-auto py-1 px-1.5">
@@ -152,48 +152,33 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
         </div>
       )}
 
-      {/* Main Chat Pane (matches Image 3) */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      {/* Main Glassy Chat Pane */}
+      <div className="flex-1 showdown-panel flex flex-col min-w-0 overflow-hidden">
         {/* Compact Toggle Bar for Masters League Banner */}
-        <div className="px-3 py-1 bg-[#f7f9fc] dark:bg-[#161f33] border-b border-[#d4dfec] dark:border-[#2d3b52] flex items-center justify-between text-[11px]">
-          <span className="font-bold text-[#1e324d] dark:text-slate-200">
-            #{room.name} — <span className="font-normal text-slate-500 dark:text-slate-400">{room.description}</span>
+        <div className="px-3 py-1.5 bg-white/35 dark:bg-white/5 border-b border-white/40 dark:border-white/15 flex items-center justify-between text-[11px]">
+          <span className="font-bold text-[#182c47] dark:text-slate-100">
+            #{room.name} — <span className="font-normal text-slate-600 dark:text-slate-300">{room.description}</span>
           </span>
           <button
             onClick={() => setShowBanner((v) => !v)}
-            className="px-2 py-0.5 rounded border border-[#c5d2e3] dark:border-slate-600 bg-white dark:bg-slate-800 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-0.5 rounded-full border border-white/60 dark:border-white/20 bg-white/50 dark:bg-white/10 text-[10px] font-bold cursor-pointer flex items-center gap-1 hover:bg-white/80 dark:hover:bg-white/20"
           >
-            {showBanner ? <><ChevronUp className="w-3 h-3" /> Hide Room Intro</> : <><ChevronDown className="w-3 h-3" /> Masters League Banner</>}
+            {showBanner ? <><ChevronUp className="w-3 h-3" /> Hide Intro</> : <><ChevronDown className="w-3 h-3" /> Masters League</>}
           </button>
         </div>
 
-        {/* Masters League Intro Banner (Collapsible) */}
+        {/* Masters League Intro Banner (Clean, no Charizard/Kyogre/Groudon) */}
         {showBanner && (
           <div
-            className="relative p-3 text-white bg-cover bg-center border-b border-[#8fa3bd] dark:border-[#2d3b52] shrink-0"
+            className="relative p-4 text-white bg-cover bg-center border-b border-white/35 dark:border-white/15 shrink-0"
             style={{
-              backgroundImage: `linear-gradient(to bottom, rgba(16, 30, 62, 0.55), rgba(14, 24, 48, 0.78)), url('/assets/room-bg.jpg')`,
+              backgroundImage: `linear-gradient(to bottom, rgba(12, 24, 52, 0.55), rgba(10, 18, 40, 0.8)), url('/assets/room-bg.jpg')`,
             }}
           >
-            <div className="max-w-3xl mx-auto flex flex-col items-center text-center gap-2">
-              <h2 className="text-lg sm:text-xl font-extrabold tracking-wider uppercase drop-shadow">
+            <div className="max-w-3xl mx-auto flex flex-col items-center text-center gap-3">
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-widest uppercase drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
                 MASTERS LEAGUE
               </h2>
-
-              <div className="flex items-center justify-center gap-3">
-                <div className="w-16 h-16 rounded-lg border-2 border-cyan-300 bg-slate-900/50 flex items-center justify-center relative">
-                  <img src={getAniSpriteUrl('charizard')} onError={(e) => handleSpriteFallback(e, 'charizard')} alt="Charizard" className="w-12 h-12 object-contain -ml-2" />
-                  <img src={getTrainerAvatarUrl('metros-custom', 'metros')} alt="metros" className="w-10 h-10 object-contain -ml-3 mt-1" />
-                </div>
-                <div className="w-16 h-16 rounded-lg border-2 border-blue-400 bg-slate-900/50 flex items-center justify-center relative">
-                  <img src={getAniSpriteUrl('kyogre')} onError={(e) => handleSpriteFallback(e, 'kyogre')} alt="Kyogre" className="w-12 h-12 object-contain -ml-2" />
-                  <img src={getTrainerAvatarUrl('cynthia')} alt="Gym" className="w-9 h-9 object-contain -ml-3 mt-2" />
-                </div>
-                <div className="w-16 h-16 rounded-lg border-2 border-rose-400 bg-slate-900/50 flex items-center justify-center relative">
-                  <img src={getAniSpriteUrl('groudon')} onError={(e) => handleSpriteFallback(e, 'groudon')} alt="Groudon" className="w-12 h-12 object-contain -ml-2" />
-                  <img src={getTrainerAvatarUrl('red')} alt="Masters" className="w-9 h-9 object-contain -ml-3 mt-2" />
-                </div>
-              </div>
 
               <GlassGroup merge={2} className="flex-wrap justify-center">
                 <GlassSurface
@@ -295,8 +280,8 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
           </div>
         )}
 
-        {/* Clean Showdown Chat Stream (matches Image 3) */}
-        <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-0.5 bg-white dark:bg-[#0f172a] text-[13px] leading-snug">
+        {/* Clean Glassy Chat Stream */}
+        <div className="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-0.5 bg-white/55 dark:bg-slate-950/45 text-[13px] leading-snug">
           {messages.length === 0 && (
             <div className="text-xs text-slate-400 py-2">
               Joined <strong>{room.name}</strong>.
@@ -336,12 +321,12 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
           <div ref={endRef} />
         </div>
 
-        {/* Bottom Showdown Input Bar (matches Image 3) */}
+        {/* Bottom Input Bar */}
         <form
           onSubmit={handleSubmit}
-          className="px-2 py-1.5 bg-[#f2f5f9] dark:bg-[#161f33] border-t border-[#c5d1e0] dark:border-[#2d3b52] flex items-center gap-2"
+          className="px-3 py-2 bg-white/40 dark:bg-white/5 border-t border-white/45 dark:border-white/15 flex items-center gap-2"
         >
-          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0 max-w-[110px] truncate">
+          <span className="text-xs font-bold text-[#182c47] dark:text-slate-200 shrink-0 max-w-[110px] truncate">
             {self.name || 'Trainer'}:
           </span>
           <input
@@ -349,8 +334,19 @@ export default function ChatRoom({ room, messages, users, gyms = [], self, onSen
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Chat in ${room.name}...`}
-            className="flex-1 px-2.5 py-1 text-xs bg-white dark:bg-[#0f172a] border border-[#7ea2cf] dark:border-[#3b4c68] rounded outline-none focus:ring-1 focus:ring-blue-500 dark:text-white"
+            className="flex-1 px-3 py-1.5 text-xs bg-white/85 dark:bg-slate-900/75 border border-white/60 dark:border-white/20 rounded-lg outline-none focus:ring-2 focus:ring-blue-400 dark:text-white"
           />
+          <GlassSurface
+            width={76}
+            height={30}
+            borderRadius={10}
+            tint="rgba(37, 99, 235, 0.72)"
+            type="submit"
+            onClick={handleSubmit}
+            className="text-xs font-bold text-white"
+          >
+            <Send className="w-3 h-3" /> Send
+          </GlassSurface>
         </form>
       </div>
     </div>

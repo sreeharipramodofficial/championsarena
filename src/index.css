@@ -5,13 +5,19 @@
   body {
     font-family: Verdana, Geneva, Tahoma, sans-serif;
     font-size: 13px;
-    background: linear-gradient(135deg, #dce6f2 0%, #eef3f9 50%, #d8e4f0 100%);
+    background-image: linear-gradient(135deg, rgba(15, 28, 56, 0.35), rgba(10, 20, 44, 0.45)), url('/assets/web-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
     min-height: 100vh;
     transition: background 0.25s ease, color 0.25s ease;
   }
 
   html.dark body {
-    background: radial-gradient(circle at top, #162238 0%, #0b1120 65%, #070b14 100%);
+    background-image: linear-gradient(135deg, rgba(6, 10, 22, 0.72), rgba(10, 16, 34, 0.78)), url('/assets/web-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
     color: #e2e8f0;
   }
 }
@@ -50,16 +56,26 @@
 .type-Stellar { background: linear-gradient(90deg, #4b8fe2, #a855f7, #ec4899); }
 
 .showdown-panel {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #b6c4d4;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(20, 40, 70, 0.08);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.76) 0%, rgba(240, 247, 255, 0.62) 100%);
+  backdrop-filter: blur(18px) saturate(1.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  border-radius: 12px;
+  box-shadow:
+    0 10px 30px rgba(10, 22, 48, 0.22),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.35);
 }
 
 html.dark .showdown-panel {
-  background: rgba(19, 27, 46, 0.94);
-  border-color: #2c3b57;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(145deg, rgba(16, 24, 44, 0.72) 0%, rgba(10, 16, 30, 0.64) 100%);
+  backdrop-filter: blur(18px) saturate(1.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.45);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.52),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.08);
   color: #e2e8f0;
 }
 

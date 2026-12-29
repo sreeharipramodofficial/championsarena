@@ -16,7 +16,7 @@ export function GlassGroup({ children, merge = 3, style = {}, className = '' }) 
   );
 }
 
-export function GlassLens({ value = 0, count = 3, onChange }) {
+export function GlassLens({ value = 0, count = 3 }) {
   return (
     <div
       aria-hidden="true"
@@ -27,9 +27,9 @@ export function GlassLens({ value = 0, count = 3, onChange }) {
         left: `calc(${(value / Math.max(1, count)) * 100}% + 4px)`,
         width: `calc(${100 / Math.max(1, count)}% - 8px)`,
         borderRadius: 999,
-        background: 'rgba(255, 255, 255, 0.28)',
-        boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.65), 0 2px 8px rgba(0,0,0,0.18)',
-        border: '1px solid rgba(255,255,255,0.45)',
+        background: 'rgba(255, 255, 255, 0.32)',
+        boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.85), 0 2px 10px rgba(0,0,0,0.2)',
+        border: '1px solid rgba(255,255,255,0.65)',
         transition: 'left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1)',
         pointerEvents: 'none',
         zIndex: 0,
@@ -44,17 +44,17 @@ export default function GlassSurface({
   height,
   borderRadius = 20,
   tint = 'auto',
-  tintOpacity = 0.55,
-  frost = 3.5,
+  tintOpacity = 0.35,
+  frost = 4,
   refraction = 0.95,
   depth = 20,
-  zoom = 1.05,
-  shine = 2.5,
+  zoom = 1.06,
+  shine = 3,
   lightAngle = 0,
   shadow = 0.45,
-  saturation = 1.3,
-  brightness = 1,
-  elasticity = 1.05,
+  saturation = 1.45,
+  brightness = 1.05,
+  elasticity = 1.06,
   followPointer = true,
   onClick,
   className = '',
@@ -75,10 +75,13 @@ export default function GlassSurface({
 
   const bgTint =
     tint === 'auto'
-      ? `rgba(255, 255, 255, ${Math.min(0.45, tintOpacity * 0.38)})`
+      ? `linear-gradient(135deg, rgba(255,255,255,${Math.min(0.38, tintOpacity * 0.5)}), rgba(255,255,255,${Math.min(
+          0.14,
+          tintOpacity * 0.2
+        )}))`
       : tint;
 
-  const scale = pointer.pressed ? 0.97 : pointer.hovered ? Math.min(1.04, 1 + (elasticity - 1) * 0.35) : 1;
+  const scale = pointer.pressed ? 0.96 : pointer.hovered ? Math.min(1.04, 1 + (elasticity - 1) * 0.4) : 1;
 
   const computedStyle = {
     position: 'relative',
@@ -86,13 +89,13 @@ export default function GlassSurface({
     height: height ? (typeof height === 'number' ? `${height}px` : height) : undefined,
     borderRadius: typeof borderRadius === 'number' ? `${borderRadius}px` : borderRadius,
     background: bgTint,
-    backdropFilter: `blur(${Math.max(4, frost * 3.2)}px) saturate(${saturation}) brightness(${brightness})`,
-    WebkitBackdropFilter: `blur(${Math.max(4, frost * 3.2)}px) saturate(${saturation}) brightness(${brightness})`,
-    border: '1px solid rgba(255, 255, 255, 0.42)',
+    backdropFilter: `blur(${Math.max(8, frost * 3.5)}px) saturate(${saturation}) brightness(${brightness})`,
+    WebkitBackdropFilter: `blur(${Math.max(8, frost * 3.5)}px) saturate(${saturation}) brightness(${brightness})`,
+    border: '1px solid rgba(255, 255, 255, 0.58)',
     boxShadow: `
-      0 ${Math.round(depth * 0.45)}px ${Math.round(depth * 1.1)}px rgba(10, 20, 45, ${shadow * 0.55}),
-      inset 0 1px ${Math.round(shine * 2)}px rgba(255, 255, 255, 0.72),
-      inset 0 -1px ${Math.round(refraction * 4)}px rgba(255, 255, 255, 0.22)
+      0 ${Math.round(depth * 0.45)}px ${Math.round(depth * 1.15)}px rgba(5, 12, 28, ${shadow * 0.6}),
+      inset 0 1px ${Math.round(shine * 2)}px rgba(255, 255, 255, 0.85),
+      inset 0 -1px ${Math.round(refraction * 5)}px rgba(255, 255, 255, 0.28)
     `,
     transform: `scale(${scale})`,
     transition: 'transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, filter 0.2s ease',
@@ -120,15 +123,16 @@ export default function GlassSurface({
       className={`select-none ${className}`}
       style={computedStyle}
     >
-      {/* Specular shine & pointer-follow refraction */}
+      {/* Reflective specular highlight */}
       <span
         aria-hidden="true"
         style={{
           position: 'absolute',
           inset: 0,
-          background: pointer.hovered && followPointer
-            ? `radial-gradient(circle at ${pointer.x}% ${pointer.y}%, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.06) 55%, transparent 80%)`
-            : `linear-gradient(${135 + lightAngle}deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.12) 100%)`,
+          background:
+            pointer.hovered && followPointer
+              ? `radial-gradient(circle at ${pointer.x}% ${pointer.y}%, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.12) 48%, transparent 78%)`
+              : `linear-gradient(${130 + lightAngle}deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.18) 100%)`,
           pointerEvents: 'none',
           transform: pointer.hovered ? `scale(${Math.min(1.08, zoom)})` : 'scale(1)',
           transition: 'transform 0.25s ease',
